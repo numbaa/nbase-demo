@@ -1,0 +1,122 @@
+# ============================================
+# nbase-demo .gitignore
+# C++ / C# VS2022 mixed project
+# ============================================
+
+# --- Visual Studio ---
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.userprefs
+
+# Build outputs
+bin/
+obj/
+[Bb]uild/
+*.exe
+*.dll
+*.lib
+*.pdb
+*.ilk
+*.exp
+*.iobj
+*.ipdb
+*.pgc
+*.pgd
+*.rsp
+
+# --- Visual Studio cache / temp ---
+*.sbr
+*.obj
+*.pch
+*.aps
+*.ncb
+*.opendb
+*.opensdf
+*.sdf
+*.cachefile
+*.VC.db
+*.VC.VC.opendb
+*.idb
+*.tlog
+*.lastbuildstate
+*.unsuccessfulbuild
+
+# --- NuGet ---
+**/[Pp]ackages/*
+!**/[Pp]ackages/build/
+*.nuget.props
+*.nuget.targets
+
+# --- C# specific ---
+*.csproj.user
+*.sln.ide/
+project.lock.json
+**/packages.config
+
+# --- Node.js (if any scripts use it) ---
+node_modules/
+
+# --- OS generated files ---
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# --- Third-party library sources (keep only headers + prebuilt libs) ---
+thirdparty/*/src/
+thirdparty/*/build/
+thirdparty/*/*.zip
+thirdparty/*/CMakeLists.txt
+thirdparty/*/Makefile
+thirdparty/*/cmake/
+thirdparty/*/docs/
+thirdparty/*/examples/
+thirdparty/*/tests/
+thirdparty/*/test/
+thirdparty/*/programs/
+thirdparty/*/scripts/
+thirdparty/*/configs/
+thirdparty/*/library/
+thirdparty/*/3rdparty/
+thirdparty/*/contrib/
+thirdparty/*/ChangeLog*
+thirdparty/*/LICENSE*
+thirdparty/*/README*
+thirdparty/*/RELEASE*
+thirdparty/*/*.md
+
+# --- Exception: keep thirdparty include and lib directories ---
+!thirdparty/*/include/
+!thirdparty/*/lib/
+!thirdparty/*/include/**/*
+!thirdparty/*/lib/**/*
+
+# --- CMake generated (in thirdparty) ---
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+CTestTestfile.cmake
+CMakeDoxyfile.in
+CMakeDoxygenDefaults.cmake
+Makefile
+install_manifest.txt
+
+# --- Debug logs ---
+*.log
+
+# --- Temp files ---
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+\#*\#
+.#*

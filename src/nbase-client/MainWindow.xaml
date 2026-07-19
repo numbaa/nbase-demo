@@ -1,0 +1,84 @@
+<Window x:Class="nbase_client.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="nbase-client - RPC Client" Height="550" Width="800">
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Connection status -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
+            <Label Content="Status:" FontWeight="Bold"/>
+            <Label Name="lblStatus" Content="Disconnected" Foreground="Red"/>
+            <Label Content=" | Pipe:"/>
+            <Label Name="lblPipeName" Content=""/>
+        </StackPanel>
+
+        <!-- HTTP Test Section -->
+        <GroupBox Grid.Row="1" Header="HTTP Test" Margin="0,0,0,10">
+            <StackPanel Margin="5">
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
+                    <Label Content="URL:" VerticalAlignment="Center"/>
+                    <TextBox Name="txtHttpUrl" Width="400" Margin="5,0" 
+                             Text="https://httpbin.org/get"/>
+                    <ComboBox Name="cmbHttpMethod" Width="80" SelectedIndex="0">
+                        <ComboBoxItem Content="GET"/>
+                        <ComboBoxItem Content="POST"/>
+                    </ComboBox>
+                    <Button Name="btnHttpSend" Content="Send" Width="60" Margin="10,0,0,0"
+                            Click="BtnHttpSend_Click"/>
+                </StackPanel>
+                <TextBox Name="txtHttpBody" Height="60" Margin="0,5"
+                         AcceptsReturn="True" TextWrapping="Wrap"
+                         Visibility="Collapsed"/>
+                <TextBox Name="txtHttpResponse" Height="60" Margin="0,5"
+                         IsReadOnly="True" TextWrapping="Wrap"
+                         Background="#F5F5F5"/>
+            </StackPanel>
+        </GroupBox>
+
+        <!-- WebSocket Test Section -->
+        <GroupBox Grid.Row="2" Header="WebSocket Test" Margin="0,0,0,10">
+            <StackPanel Margin="5">
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
+                    <Label Content="WSS URL:" VerticalAlignment="Center"/>
+                    <TextBox Name="txtWsUrl" Width="400" Margin="5,0"
+                             Text="wss://echo.websocket.org"/>
+                    <Button Name="btnWsConnect" Content="Connect" Width="70"
+                            Click="BtnWsConnect_Click"/>
+                    <Button Name="btnWsDisconnect" Content="Disconnect" Width="80"
+                            Click="BtnWsDisconnect_Click" IsEnabled="False"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,5">
+                    <Label Content="Message:" VerticalAlignment="Center"/>
+                    <TextBox Name="txtWsMessage" Width="400" Margin="5,0"/>
+                    <Button Name="btnWsSend" Content="Send" Width="60"
+                            Click="BtnWsSend_Click" IsEnabled="False"/>
+                </StackPanel>
+                <TextBox Name="txtWsResponse" Height="60" Margin="0,5"
+                         IsReadOnly="True" TextWrapping="Wrap"
+                         Background="#F5F5F5"/>
+            </StackPanel>
+        </GroupBox>
+
+        <!-- Status Query -->
+        <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,0,0,10">
+            <Button Name="btnRefreshStatus" Content="Refresh Status" Width="120"
+                    Click="BtnRefreshStatus_Click"/>
+            <Label Name="lblServerStatus" Content="" Margin="10,0,0,0"/>
+        </StackPanel>
+
+        <!-- Communication Log -->
+        <GroupBox Grid.Row="5" Header="Communication Log">
+            <ListBox Name="lstLog" Background="#1E1E1E" Foreground="#D4D4D4"
+                     FontFamily="Consolas" FontSize="12"
+                     VirtualizingPanel.ScrollUnit="Pixel"/>
+        </GroupBox>
+    </Grid>
+</Window>
