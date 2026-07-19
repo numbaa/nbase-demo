@@ -4,38 +4,38 @@
 
 namespace nbase {
 
-WsClient::WsClient(uv_loop_t* loop) : m_loop(loop) {}
+WsClient::WsClient(uv_loop_t* loop) : loop_(loop) {}
 
 WsClient::~WsClient() { disconnect(); }
 
 bool WsClient::connect(const std::string& url) {
-    if (m_state != State::Disconnected) return false;
+    if (state_ != State::Disconnected) return false;
 
-    m_url = url;
-    m_easy = curl_easy_init();
-    if (!m_easy) return false;
+    url_ = url;
+    easy_ = curl_easy_init();
+    if (!easy_) return false;
 
-    curl_easy_setopt(m_easy, CURLOPT_URL, url.c_str());
-    curl_easy_setopt(m_easy, CURLOPT_CONNECT_ONLY, 2L); // WebSocket mode
+    curl_easy_setopt(easy_, CURLOPT_URL, url.c_str());
+    curl_easy_setopt(easy_, CURLOPT_CONNECT_ONLY, 2L); // WebSocket mode
 
-    if (m_insecure) {
-        curl_easy_setopt(m_easy, CURLOPT_SSL_VERIFYPEER, 0L);
-        curl_easy_setopt(m_easy, CURLOPT_SSL_VERIFYHOST, 0L);
-    } else if (!m_caBundlePath.empty()) {
-        curl_easy_setopt(m_easy, CURLOPT_CAINFO, m_caBundlePath.c_str());
+    if (insecure_) {
+        curl_easy_setopt(easy_, CURLOPT_SSL_VERIFYPEER, 0L);
+        curl_easy_setopt(easy_, CURLOPT_SSL_VERIFYHOST, 0L);
+    } else if (!caBundlePath_.empty()) {
+        curl_easy_setopt(easy_, CURLOPT_CAINFO, caBundlePath_.c_str());
     }
 
     setState(State::Connecting);
 
     // Perform the connection (blocking in this simple implementation;
     // for production, integrate with libuv event loop)
-    CURLcode res = curl_easy_perform(m_easy);
+    CURLcode res = curl_easy_perform(easy_);
     if (res != CURLE_OK) {
-        if (m_onError) {
-            m_onError(static_cast<int>(res), curl_easy_strerror(res));
+        if (onError_) {
+            onError_(static_cast<int>(res), curl_easy_strerror(res));
         }
-        curl_easy_cleanup(m_easy);
-        m_easy = nullptr;
+        curl_easy_cleanup(easy_);
+        easy_ = nullptr;
         setState(State::Error);
         return false;
     }
@@ -45,37 +45,37 @@ bool WsClient::connect(const std::string& url) {
 }
 
 void WsClient::disconnect() {
-    if (m_state == State::Disconnected) return;
+    if (state_ == State::Disconnected) return;
 
-    if (m_easy) {
-        curl_easy_cleanup(m_easy);
-        m_easy = nullptr;
+    if (easy_) {
+        curl_easy_cleanup(easy_);
+        easy_ = nullptr;
     }
     setState(State::Disconnected);
 }
 
 bool WsClient::sendText(const std::string& message) {
-    if (m_state != State::Connected || !m_easy) return false;
+    if (state_ != State::Connected || !easy_) return false;
 
     size_t sent;
-    CURLcode res = curl_ws_send(m_easy, message.c_str(), message.size(),
+    CURLcode res = curl_ws_send(easy_, message.c_str(), message.size(),
                                  &sent, 0, CURLWS_TEXT);
     return res == CURLE_OK;
 }
 
 bool WsClient::sendBinary(const uint8_t* data, size_t len) {
-    if (m_state != State::Connected || !m_easy) return false;
+    if (state_ != State::Connected || !easy_) return false;
 
     size_t sent;
-    CURLcode res = curl_ws_send(m_easy, data, len, &sent, 0, CURLWS_BINARY);
+    CURLcode res = curl_ws_send(easy_, data, len, &sent, 0, CURLWS_BINARY);
     return res == CURLE_OK;
 }
 
 void WsClient::setState(State state) {
-    if (m_state != state) {
-        m_state = state;
-        if (m_onStateChange) {
-            m_onStateChange(state);
+    if (state_ != state) {
+        state_ = state;
+        if (onStateChange_) {
+            onStateChange_(state);
         }
     }
 }
@@ -91,12 +91,12 @@ size_t WsClient::wsReadCallback(char* /*ptr*/, size_t /*size*/, size_t /*nmemb*/
 }
 
 void WsClient::handleReceivedData(const std::string& data) {
-    m_recvBuffer.append(data);
+    recvBuffer_.append(data);
 }
 
 void WsClient::processFrame(const std::string& frame) {
-    if (m_onMessage) {
-        m_onMessage(frame);
+    if (onMessage_) {
+        onMessage_(frame);
     }
 }
 

@@ -43,13 +43,13 @@ public:
     void cancel(int requestId);
 
     // Set default timeout in seconds (0 = no timeout)
-    void setTimeout(long timeoutSecs) { m_timeout = timeoutSecs; }
+    void setTimeout(long timeoutSecs) { timeout_ = timeoutSecs; }
 
     // Set CA certificate bundle path for HTTPS verification
-    void setCaBundlePath(const std::string& path) { m_caBundlePath = path; }
+    void setCaBundlePath(const std::string& path) { caBundlePath_ = path; }
 
     // Disable SSL verification (not recommended for production)
-    void setInsecure(bool insecure) { m_insecure = insecure; }
+    void setInsecure(bool insecure) { insecure_ = insecure; }
 
 private:
     struct RequestContext {
@@ -69,13 +69,13 @@ private:
     void completeRequest(RequestContext* ctx, CURLcode result);
     void cleanupRequest(int requestId);
 
-    uv_loop_t* m_loop;
-    CURLM* m_multi;
-    long m_timeout = 30;
-    std::string m_caBundlePath;
-    bool m_insecure = false;
-    int m_nextRequestId = 1;
-    std::unordered_map<int, RequestContext*> m_requests;
+    uv_loop_t* loop_;
+    CURLM* multi_;
+    long timeout_ = 30;
+    std::string caBundlePath_;
+    bool insecure_ = false;
+    int nextRequestId_ = 1;
+    std::unordered_map<int, RequestContext*> requests_;
 };
 
 } // namespace nbase

@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include <string>
 #include <functional>
@@ -21,7 +21,7 @@ public:
     explicit NamedPipeServer(uv_loop_t* loop);
     ~NamedPipeServer();
 
-    // Start listening on the given pipe name (e.g., "nbase-demo" 鈫?\\.\pipe\nbase-demo)
+    // Start listening on the given pipe name (e.g., "nbase-demo" �?\\.\pipe\nbase-demo)
     bool listen(const std::string& pipeName);
 
     // Close the server and all client connections
@@ -38,12 +38,12 @@ public:
     void broadcastNotification(const std::string& method, const json& params);
 
     // Callbacks
-    void setOnMessage(MessageCallback cb) { m_onMessage = std::move(cb); }
-    void setOnConnect(ConnectionCallback cb) { m_onConnect = std::move(cb); }
-    void setOnDisconnect(DisconnectionCallback cb) { m_onDisconnect = std::move(cb); }
+    void setOnMessage(MessageCallback cb) { onMessage_ = std::move(cb); }
+    void setOnConnect(ConnectionCallback cb) { onConnect_ = std::move(cb); }
+    void setOnDisconnect(DisconnectionCallback cb) { onDisconnect_ = std::move(cb); }
 
     // Get the full pipe path
-    std::string getPipePath() const { return m_pipePath; }
+    std::string getPipePath() const { return pipePath_; }
     int getClientCount() const;
 
 private:
@@ -64,18 +64,18 @@ private:
     void processClientData(ClientContext* ctx);
     void removeClient(int clientId);
 
-    uv_loop_t* m_loop;
-    uv_pipe_t m_serverPipe;
-    std::string m_pipePath;
-    bool m_listening = false;
-    int m_nextClientId = 1;
+    uv_loop_t* loop_;
+    uv_pipe_t serverPipe_;
+    std::string pipePath_;
+    bool listening_ = false;
+    int nextClientId_ = 1;
 
-    MessageCallback m_onMessage;
-    ConnectionCallback m_onConnect;
-    DisconnectionCallback m_onDisconnect;
+    MessageCallback onMessage_;
+    ConnectionCallback onConnect_;
+    DisconnectionCallback onDisconnect_;
 
     // Using raw pointer map for simplicity; would use unique_ptr in production
-    std::unordered_map<int, ClientContext*> m_clients;
+    std::unordered_map<int, ClientContext*> clients_;
 };
 
 } // namespace nbase

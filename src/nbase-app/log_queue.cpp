@@ -5,10 +5,10 @@
 namespace nbase {
 
 void LogQueue::push(const std::string& msg) {
-    std::lock_guard<std::mutex> lock(m_mutex);
-    m_queue.push_back(msg);
-    while (m_queue.size() > m_maxSize) {
-        m_queue.erase(m_queue.begin());
+    std::lock_guard<std::mutex> lock(mutex_);
+    queue_.push_back(msg);
+    while (queue_.size() > maxSize_) {
+        queue_.erase(queue_.begin());
     }
 }
 
@@ -24,8 +24,8 @@ void LogQueue::pushf(const char* fmt, ...) {
 size_t LogQueue::flush(const LogCallback& callback) {
     std::vector<std::string> pending;
     {
-        std::lock_guard<std::mutex> lock(m_mutex);
-        pending.swap(m_queue);
+        std::lock_guard<std::mutex> lock(mutex_);
+        pending.swap(queue_);
     }
     if (callback) {
         for (const auto& msg : pending) {
@@ -36,13 +36,13 @@ size_t LogQueue::flush(const LogCallback& callback) {
 }
 
 size_t LogQueue::count() const {
-    std::lock_guard<std::mutex> lock(m_mutex);
-    return m_queue.size();
+    std::lock_guard<std::mutex> lock(mutex_);
+    return queue_.size();
 }
 
 void LogQueue::clear() {
-    std::lock_guard<std::mutex> lock(m_mutex);
-    m_queue.clear();
+    std::lock_guard<std::mutex> lock(mutex_);
+    queue_.clear();
 }
 
 } // namespace nbase

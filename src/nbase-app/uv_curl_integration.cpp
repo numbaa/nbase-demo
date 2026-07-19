@@ -5,9 +5,9 @@
 namespace nbase {
 
 UvCurlIntegration::UvCurlIntegration(uv_loop_t* loop)
-    : m_loop(loop) {
-    m_multi = curl_multi_init();
-    assert(m_multi != nullptr);
+    : loop_(loop) {
+    multi_ = curl_multi_init();
+    assert(multi_ != nullptr);
 }
 
 UvCurlIntegration::~UvCurlIntegration() {
@@ -15,21 +15,21 @@ UvCurlIntegration::~UvCurlIntegration() {
 }
 
 void UvCurlIntegration::start() {
-    if (m_started) return;
+    if (started_) return;
 
-    curl_multi_setopt(m_multi, CURLMOPT_SOCKETFUNCTION, socketCallback);
-    curl_multi_setopt(m_multi, CURLMOPT_SOCKETDATA, this);
-    curl_multi_setopt(m_multi, CURLMOPT_TIMERFUNCTION, timerCallback);
-    curl_multi_setopt(m_multi, CURLMOPT_TIMERDATA, this);
+    curl_multi_setopt(multi_, CURLMOPT_SOCKETFUNCTION, socketCallback);
+    curl_multi_setopt(multi_, CURLMOPT_SOCKETDATA, this);
+    curl_multi_setopt(multi_, CURLMOPT_TIMERFUNCTION, timerCallback);
+    curl_multi_setopt(multi_, CURLMOPT_TIMERDATA, this);
 
-    m_started = true;
+    started_ = true;
 }
 
 void UvCurlIntegration::stop() {
-    if (!m_started) return;
+    if (!started_) return;
 
     // Remove all socket poll handles
-    for (auto& pair : m_sockets) {
+    for (auto& pair : sockets_) {
         SocketContext* ctx = pair.second;
         if (!uv_is_closing(reinterpret_cast<uv_handle_t*>(&ctx->pollHandle))) {
             uv_poll_stop(&ctx->pollHandle);
@@ -41,28 +41,28 @@ void UvCurlIntegration::stop() {
             delete ctx;
         }
     }
-    m_sockets.clear();
+    sockets_.clear();
 
     // Remove timer
-    if (m_timer) {
-        if (!uv_is_closing(reinterpret_cast<uv_handle_t*>(&m_timer->timerHandle))) {
-            uv_timer_stop(&m_timer->timerHandle);
-            uv_close(reinterpret_cast<uv_handle_t*>(&m_timer->timerHandle),
+    if (timer_) {
+        if (!uv_is_closing(reinterpret_cast<uv_handle_t*>(&timer_->timerHandle))) {
+            uv_timer_stop(&timer_->timerHandle);
+            uv_close(reinterpret_cast<uv_handle_t*>(&timer_->timerHandle),
                      [](uv_handle_t* h) {
                          delete static_cast<TimerContext*>(h->data);
                      });
         } else {
-            delete m_timer;
+            delete timer_;
         }
-        m_timer = nullptr;
+        timer_ = nullptr;
     }
 
-    if (m_multi) {
-        curl_multi_cleanup(m_multi);
-        m_multi = nullptr;
+    if (multi_) {
+        curl_multi_cleanup(multi_);
+        multi_ = nullptr;
     }
 
-    m_started = false;
+    started_ = false;
 }
 
 // --- curl callbacks ---
@@ -86,18 +86,18 @@ int UvCurlIntegration::socketCallback(CURL* /*easy*/, curl_socket_t s, int actio
             ctx = new SocketContext();
             ctx->self = self;
             ctx->sockfd = s;
-            uv_poll_init_socket(self->m_loop, &ctx->pollHandle, s);
+            uv_poll_init_socket(self->loop_, &ctx->pollHandle, s);
             ctx->pollHandle.data = ctx;
-            self->m_sockets[s] = ctx;
+            self->sockets_[s] = ctx;
         }
         uv_poll_start(&ctx->pollHandle, events, onPollEvent);
         break;
     }
     case CURL_POLL_REMOVE: {
-        auto it = self->m_sockets.find(s);
-        if (it != self->m_sockets.end()) {
+        auto it = self->sockets_.find(s);
+        if (it != self->sockets_.end()) {
             SocketContext* ctx = it->second;
-            self->m_sockets.erase(it);
+            self->sockets_.erase(it);
             if (!uv_is_closing(reinterpret_cast<uv_handle_t*>(&ctx->pollHandle))) {
                 uv_poll_stop(&ctx->pollHandle);
                 uv_close(reinterpret_cast<uv_handle_t*>(&ctx->pollHandle),
@@ -119,18 +119,18 @@ int UvCurlIntegration::socketCallback(CURL* /*easy*/, curl_socket_t s, int actio
 int UvCurlIntegration::timerCallback(CURLM* /*multi*/, long timeoutMs, void* userp) {
     auto* self = static_cast<UvCurlIntegration*>(userp);
 
-    if (!self->m_timer) {
-        self->m_timer = new TimerContext();
-        self->m_timer->self = self;
-        uv_timer_init(self->m_loop, &self->m_timer->timerHandle);
-        self->m_timer->timerHandle.data = self->m_timer;
+    if (!self->timer_) {
+        self->timer_ = new TimerContext();
+        self->timer_->self = self;
+        uv_timer_init(self->loop_, &self->timer_->timerHandle);
+        self->timer_->timerHandle.data = self->timer_;
     }
 
     if (timeoutMs < 0) {
-        uv_timer_stop(&self->m_timer->timerHandle);
+        uv_timer_stop(&self->timer_->timerHandle);
     } else {
         if (timeoutMs == 0) timeoutMs = 1; // libuv needs at least 1ms
-        uv_timer_start(&self->m_timer->timerHandle, onTimerEvent,
+        uv_timer_start(&self->timer_->timerHandle, onTimerEvent,
                        static_cast<uint64_t>(timeoutMs), 0);
     }
     return 0;
@@ -148,8 +148,8 @@ void UvCurlIntegration::onPollEvent(uv_poll_t* handle, int status, int events) {
     if (events & UV_READABLE) flags |= CURL_CSELECT_IN;
     if (events & UV_WRITABLE) flags |= CURL_CSELECT_OUT;
 
-    curl_multi_socket_action(ctx->self->m_multi, ctx->sockfd, flags,
-                             &ctx->self->m_runningHandles);
+    curl_multi_socket_action(ctx->self->multi_, ctx->sockfd, flags,
+                             &ctx->self->runningHandles_);
     ctx->self->checkMultiInfo();
 }
 
@@ -157,15 +157,15 @@ void UvCurlIntegration::onTimerEvent(uv_timer_t* handle) {
     auto* ctx = static_cast<TimerContext*>(handle->data);
     auto* self = ctx->self;
 
-    curl_multi_socket_action(self->m_multi, CURL_SOCKET_TIMEOUT, 0,
-                             &self->m_runningHandles);
+    curl_multi_socket_action(self->multi_, CURL_SOCKET_TIMEOUT, 0,
+                             &self->runningHandles_);
     self->checkMultiInfo();
 }
 
 void UvCurlIntegration::checkMultiInfo() {
     int msgsLeft;
     CURLMsg* msg;
-    while ((msg = curl_multi_info_read(m_multi, &msgsLeft))) {
+    while ((msg = curl_multi_info_read(multi_, &msgsLeft))) {
         if (msg->msg == CURLMSG_DONE) {
             // Transfer completed - the HttpClient layer handles this
             // via easy handle's private data

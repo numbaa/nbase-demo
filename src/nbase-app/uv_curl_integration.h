@@ -26,10 +26,10 @@ public:
     void stop();
 
     // Get the curl multi handle managed by this integration.
-    CURLM* getMultiHandle() { return m_multi; }
+    CURLM* getMultiHandle() { return multi_; }
 
     // Get the uv loop
-    uv_loop_t* getLoop() { return m_loop; }
+    uv_loop_t* getLoop() { return loop_; }
 
 private:
     // Data associated with each socket curl cares about
@@ -55,12 +55,12 @@ private:
     // Helper: perform curl_multi_socket_action
     void checkMultiInfo();
 
-    uv_loop_t* m_loop;
-    CURLM* m_multi;
-    bool m_started = false;
-    int m_runningHandles = 0;
-    TimerContext* m_timer = nullptr;
-    std::unordered_map<curl_socket_t, SocketContext*> m_sockets;
+    uv_loop_t* loop_;
+    CURLM* multi_;
+    bool started_ = false;
+    int runningHandles_ = 0;
+    TimerContext* timer_ = nullptr;
+    std::unordered_map<curl_socket_t, SocketContext*> sockets_;
 };
 
 } // namespace nbase

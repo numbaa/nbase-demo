@@ -58,7 +58,7 @@ public:
     void requestWssTest(const std::string& url);
 
     // Get the log queue for polling from UI
-    LogQueue& getLogQueue() { return *m_logQueue; }
+    LogQueue& getLogQueue() { return *logQueue_; }
 
     HWND getWindowHwnd() const;
 
@@ -82,28 +82,28 @@ private:
     // Async callback from libuv thread
     static void onUvAsync(uv_async_t* handle);
 
-    HINSTANCE m_hInstance;
-    std::unique_ptr<class AppWindow> m_window;
+    HINSTANCE hInstance_;
+    std::unique_ptr<class AppWindow> window_;
 
     // libuv
-    uv_loop_t* m_loop = nullptr;
-    uv_thread_t m_uvThread;
-    uv_async_t m_asyncHandle;
-    std::atomic<bool> m_running{false};
+    uv_loop_t* loop_ = nullptr;
+    uv_thread_t uvThread_;
+    uv_async_t asyncHandle_;
+    std::atomic<bool> running_{false};
 
     // Core components
-    std::unique_ptr<NamedPipeServer> m_pipeServer;
-    std::unique_ptr<HttpClient> m_httpClient;
-    std::unique_ptr<WsClient> m_wsClient;
-    std::unique_ptr<UvCurlIntegration> m_uvCurl;
-    std::unique_ptr<LogQueue> m_logQueue;
+    std::unique_ptr<NamedPipeServer> pipeServer_;
+    std::unique_ptr<HttpClient> httpClient_;
+    std::unique_ptr<WsClient> wsClient_;
+    std::unique_ptr<UvCurlIntegration> uvCurl_;
+    std::unique_ptr<LogQueue> logQueue_;
 
     // Child process
-    HANDLE m_childProcess = nullptr;
-    HANDLE m_childThread = nullptr;
+    HANDLE childProcess_ = nullptr;
+    HANDLE childThread_ = nullptr;
 
-    std::string m_pipeName = "nbase-demo-pipe";
-    std::wstring m_clientExePath;
+    std::string pipeName_ = "nbase-demo-pipe";
+    std::wstring clientExePath_;
 };
 
 } // namespace nbase

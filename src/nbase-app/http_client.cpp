@@ -5,25 +5,25 @@
 
 namespace nbase {
 
-HttpClient::HttpClient(uv_loop_t* loop) : m_loop(loop) {
-    m_multi = curl_multi_init();
-    assert(m_multi != nullptr);
+HttpClient::HttpClient(uv_loop_t* loop) : loop_(loop) {
+    multi_ = curl_multi_init();
+    assert(multi_ != nullptr);
 }
 
 HttpClient::~HttpClient() {
-    auto requests = m_requests;
+    auto requests = requests_;
     for (auto& pair : requests) {
         cleanupRequest(pair.first);
     }
-    if (m_multi) {
-        curl_multi_cleanup(m_multi);
-        m_multi = nullptr;
+    if (multi_) {
+        curl_multi_cleanup(multi_);
+        multi_ = nullptr;
     }
 }
 
 int HttpClient::get(const std::string& url, ResponseCallback onResponse, ErrorCallback onError) {
     auto* ctx = new RequestContext();
-    ctx->id = m_nextRequestId++;
+    ctx->id = nextRequestId_++;
     ctx->easy = curl_easy_init();
     ctx->onResponse = std::move(onResponse);
     ctx->onError = std::move(onError);
@@ -35,17 +35,17 @@ int HttpClient::get(const std::string& url, ResponseCallback onResponse, ErrorCa
     curl_easy_setopt(ctx->easy, CURLOPT_WRITEDATA, ctx);
     curl_easy_setopt(ctx->easy, CURLOPT_HEADERFUNCTION, headerCallback);
     curl_easy_setopt(ctx->easy, CURLOPT_HEADERDATA, ctx);
-    curl_easy_setopt(ctx->easy, CURLOPT_TIMEOUT, m_timeout);
+    curl_easy_setopt(ctx->easy, CURLOPT_TIMEOUT, timeout_);
     curl_easy_setopt(ctx->easy, CURLOPT_FOLLOWLOCATION, 1L);
 
-    if (m_insecure) {
+    if (insecure_) {
         curl_easy_setopt(ctx->easy, CURLOPT_SSL_VERIFYPEER, 0L);
         curl_easy_setopt(ctx->easy, CURLOPT_SSL_VERIFYHOST, 0L);
-    } else if (!m_caBundlePath.empty()) {
-        curl_easy_setopt(ctx->easy, CURLOPT_CAINFO, m_caBundlePath.c_str());
+    } else if (!caBundlePath_.empty()) {
+        curl_easy_setopt(ctx->easy, CURLOPT_CAINFO, caBundlePath_.c_str());
     }
 
-    m_requests[ctx->id] = ctx;
+    requests_[ctx->id] = ctx;
     startRequest(ctx);
     return ctx->id;
 }
@@ -54,7 +54,7 @@ int HttpClient::post(const std::string& url, const std::string& body,
                       const std::string& contentType,
                       ResponseCallback onResponse, ErrorCallback onError) {
     auto* ctx = new RequestContext();
-    ctx->id = m_nextRequestId++;
+    ctx->id = nextRequestId_++;
     ctx->easy = curl_easy_init();
     ctx->onResponse = std::move(onResponse);
     ctx->onError = std::move(onError);
@@ -68,7 +68,7 @@ int HttpClient::post(const std::string& url, const std::string& body,
     curl_easy_setopt(ctx->easy, CURLOPT_WRITEDATA, ctx);
     curl_easy_setopt(ctx->easy, CURLOPT_HEADERFUNCTION, headerCallback);
     curl_easy_setopt(ctx->easy, CURLOPT_HEADERDATA, ctx);
-    curl_easy_setopt(ctx->easy, CURLOPT_TIMEOUT, m_timeout);
+    curl_easy_setopt(ctx->easy, CURLOPT_TIMEOUT, timeout_);
     curl_easy_setopt(ctx->easy, CURLOPT_FOLLOWLOCATION, 1L);
 
     // Set content type header
@@ -76,14 +76,14 @@ int HttpClient::post(const std::string& url, const std::string& body,
     ctx->headers = curl_slist_append(ctx->headers, ctHeader.c_str());
     curl_easy_setopt(ctx->easy, CURLOPT_HTTPHEADER, ctx->headers);
 
-    if (m_insecure) {
+    if (insecure_) {
         curl_easy_setopt(ctx->easy, CURLOPT_SSL_VERIFYPEER, 0L);
         curl_easy_setopt(ctx->easy, CURLOPT_SSL_VERIFYHOST, 0L);
-    } else if (!m_caBundlePath.empty()) {
-        curl_easy_setopt(ctx->easy, CURLOPT_CAINFO, m_caBundlePath.c_str());
+    } else if (!caBundlePath_.empty()) {
+        curl_easy_setopt(ctx->easy, CURLOPT_CAINFO, caBundlePath_.c_str());
     }
 
-    m_requests[ctx->id] = ctx;
+    requests_[ctx->id] = ctx;
     startRequest(ctx);
     return ctx->id;
 }
@@ -93,17 +93,17 @@ void HttpClient::cancel(int requestId) {
 }
 
 void HttpClient::startRequest(RequestContext* ctx) {
-    curl_multi_add_handle(m_multi, ctx->easy);
+    curl_multi_add_handle(multi_, ctx->easy);
     // Poll for completion - in a real app this is driven by the uv event loop
     int running;
     do {
-        curl_multi_perform(m_multi, &running);
+        curl_multi_perform(multi_, &running);
     } while (running > 0);
 
     // Check for completed transfers
     int msgsLeft;
     CURLMsg* msg;
-    while ((msg = curl_multi_info_read(m_multi, &msgsLeft))) {
+    while ((msg = curl_multi_info_read(multi_, &msgsLeft))) {
         if (msg->msg == CURLMSG_DONE) {
             CURL* easy = msg->easy_handle;
             RequestContext* reqCtx = nullptr;
@@ -117,7 +117,7 @@ void HttpClient::startRequest(RequestContext* ctx) {
 
 void HttpClient::completeRequest(RequestContext* ctx, CURLcode result) {
     if (ctx->easy) {
-        curl_multi_remove_handle(m_multi, ctx->easy);
+        curl_multi_remove_handle(multi_, ctx->easy);
     }
 
     if (result == CURLE_OK) {
@@ -138,11 +138,11 @@ void HttpClient::completeRequest(RequestContext* ctx, CURLcode result) {
 }
 
 void HttpClient::cleanupRequest(int requestId) {
-    auto it = m_requests.find(requestId);
-    if (it == m_requests.end()) return;
+    auto it = requests_.find(requestId);
+    if (it == requests_.end()) return;
 
     RequestContext* ctx = it->second;
-    m_requests.erase(it);
+    requests_.erase(it);
 
     if (ctx->easy) {
         curl_easy_cleanup(ctx->easy);

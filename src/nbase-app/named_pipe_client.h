@@ -36,13 +36,13 @@ public:
     void sendError(int code, const std::string& message, int64_t id);
 
     // Callbacks
-    void setOnMessage(MessageCallback cb) { m_onMessage = std::move(cb); }
-    void setOnResponse(ResponseCallback cb) { m_onResponse = std::move(cb); }
-    void setOnError(ErrorCallback cb) { m_onError = std::move(cb); }
-    void setOnConnect(ConnectCallback cb) { m_onConnect = std::move(cb); }
-    void setOnDisconnect(DisconnectCallback cb) { m_onDisconnect = std::move(cb); }
+    void setOnMessage(MessageCallback cb) { onMessage_ = std::move(cb); }
+    void setOnResponse(ResponseCallback cb) { onResponse_ = std::move(cb); }
+    void setOnError(ErrorCallback cb) { onError_ = std::move(cb); }
+    void setOnConnect(ConnectCallback cb) { onConnect_ = std::move(cb); }
+    void setOnDisconnect(DisconnectCallback cb) { onDisconnect_ = std::move(cb); }
 
-    bool isConnected() const { return m_connected; }
+    bool isConnected() const { return connected_; }
 
 private:
     static void onConnect(uv_connect_t* req, int status);
@@ -53,21 +53,21 @@ private:
     void processData();
     void handleMessage(const std::string& jsonStr);
 
-    uv_loop_t* m_loop;
-    uv_pipe_t m_pipe;
-    uv_connect_t m_connectReq;
-    bool m_connected = false;
-    std::string m_readBuffer;
-    uint32_t m_expectedLength = 0;
-    bool m_headerRead = false;
+    uv_loop_t* loop_;
+    uv_pipe_t pipe_;
+    uv_connect_t connectReq_;
+    bool connected_ = false;
+    std::string readBuffer_;
+    uint32_t expectedLength_ = 0;
+    bool headerRead_ = false;
 
-    MessageCallback m_onMessage;
-    ResponseCallback m_onResponse;
-    ErrorCallback m_onError;
-    ConnectCallback m_onConnect;
-    DisconnectCallback m_onDisconnect;
+    MessageCallback onMessage_;
+    ResponseCallback onResponse_;
+    ErrorCallback onError_;
+    ConnectCallback onConnect_;
+    DisconnectCallback onDisconnect_;
 
-    int64_t m_nextId = 1;
+    int64_t nextId_ = 1;
 };
 
 } // namespace nbase

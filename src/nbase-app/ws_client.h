@@ -39,16 +39,16 @@ public:
     bool sendBinary(const uint8_t* data, size_t len);
 
     // Get current state
-    State getState() const { return m_state; }
+    State getState() const { return state_; }
 
     // Set callbacks
-    void setOnMessage(MessageCallback cb) { m_onMessage = std::move(cb); }
-    void setOnStateChange(StateCallback cb) { m_onStateChange = std::move(cb); }
-    void setOnError(ErrorCallback cb) { m_onError = std::move(cb); }
+    void setOnMessage(MessageCallback cb) { onMessage_ = std::move(cb); }
+    void setOnStateChange(StateCallback cb) { onStateChange_ = std::move(cb); }
+    void setOnError(ErrorCallback cb) { onError_ = std::move(cb); }
 
     // Set CA certificate bundle path
-    void setCaBundlePath(const std::string& path) { m_caBundlePath = path; }
-    void setInsecure(bool insecure) { m_insecure = insecure; }
+    void setCaBundlePath(const std::string& path) { caBundlePath_ = path; }
+    void setInsecure(bool insecure) { insecure_ = insecure; }
 
 private:
     void setState(State state);
@@ -58,17 +58,17 @@ private:
     void handleReceivedData(const std::string& data);
     void processFrame(const std::string& frame);
 
-    uv_loop_t* m_loop;
-    CURL* m_easy;
-    State m_state = State::Disconnected;
-    std::string m_url;
-    std::string m_caBundlePath;
-    bool m_insecure = false;
-    std::string m_recvBuffer;
+    uv_loop_t* loop_;
+    CURL* easy_;
+    State state_ = State::Disconnected;
+    std::string url_;
+    std::string caBundlePath_;
+    bool insecure_ = false;
+    std::string recvBuffer_;
 
-    MessageCallback m_onMessage;
-    StateCallback m_onStateChange;
-    ErrorCallback m_onError;
+    MessageCallback onMessage_;
+    StateCallback onStateChange_;
+    ErrorCallback onError_;
 };
 
 } // namespace nbase

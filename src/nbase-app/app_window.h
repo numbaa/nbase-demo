@@ -27,17 +27,17 @@ public:
     void appendLog(const std::wstring& text);
 
     // Set a callback for when the window is being destroyed
-    void setOnDestroy(std::function<void()> callback) { m_onDestroy = std::move(callback); }
+    void setOnDestroy(std::function<void()> callback) { onDestroy_ = std::move(callback); }
 
     // Set a callback for custom commands (e.g., button clicks)
-    void setOnCommand(std::function<void(WORD cmd)> callback) { m_onCommand = std::move(callback); }
+    void setOnCommand(std::function<void(WORD cmd)> callback) { onCommand_ = std::move(callback); }
 
     // Add a button to the button bar area
     void addButton(const std::wstring& text, WORD cmdId);
 
     // Get the window handle
-    HWND getHwnd() const { return m_hwnd; }
-    HINSTANCE getInstance() const { return m_hInstance; }
+    HWND getHwnd() const { return hwnd_; }
+    HINSTANCE getInstance() const { return hInstance_; }
 
 private:
     static LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
@@ -48,15 +48,15 @@ private:
     void onCommand(WORD cmdId);
     LRESULT handleMessage(UINT msg, WPARAM wParam, LPARAM lParam);
 
-    HINSTANCE m_hInstance;
-    HWND m_hwnd = nullptr;
-    HWND m_hLogEdit = nullptr;
-    HWND m_hButtonBar = nullptr;
-    std::wstring m_windowTitle;
-    std::function<void()> m_onDestroy;
-    std::function<void(WORD cmd)> m_onCommand;
-    int m_nextButtonX = 5;
-    int m_logMaxLines = 1000;
+    HINSTANCE hInstance_;
+    HWND hwnd_ = nullptr;
+    HWND hLogEdit_ = nullptr;
+    HWND hButtonBar_ = nullptr;
+    std::wstring windowTitle_;
+    std::function<void()> onDestroy_;
+    std::function<void(WORD cmd)> onCommand_;
+    int nextButtonX_ = 5;
+    int logMaxLines_ = 1000;
 };
 
 } // namespace nbase

@@ -34,12 +34,12 @@ public:
     void clear();
 
     // Set maximum number of buffered messages (old ones are dropped)
-    void setMaxSize(size_t maxSize) { m_maxSize = maxSize; }
+    void setMaxSize(size_t maxSize) { maxSize_ = maxSize; }
 
 private:
-    mutable std::mutex m_mutex;
-    std::vector<std::string> m_queue;
-    size_t m_maxSize = 10000;
+    mutable std::mutex mutex_;
+    std::vector<std::string> queue_;
+    size_t maxSize_ = 10000;
 };
 
 } // namespace nbase

@@ -6,39 +6,39 @@
 
 namespace nbase {
 
-NamedPipeServer::NamedPipeServer(uv_loop_t* loop) : m_loop(loop) {
-    uv_pipe_init(loop, &m_serverPipe, 0);
-    m_serverPipe.data = this;
+NamedPipeServer::NamedPipeServer(uv_loop_t* loop) : loop_(loop) {
+    uv_pipe_init(loop, &serverPipe_, 0);
+    serverPipe_.data = this;
 }
 
 NamedPipeServer::~NamedPipeServer() { close(); }
 
 bool NamedPipeServer::listen(const std::string& pipeName) {
-    if (m_listening) return false;
-    m_pipePath = "\\\\.\\pipe\\" + pipeName;
-    DeleteFileA(m_pipePath.c_str());
-    int r = uv_pipe_bind(&m_serverPipe, m_pipePath.c_str());
+    if (listening_) return false;
+    pipePath_ = "\\\\.\\pipe\\" + pipeName;
+    DeleteFileA(pipePath_.c_str());
+    int r = uv_pipe_bind(&serverPipe_, pipePath_.c_str());
     if (r != 0) return false;
-    r = uv_listen(reinterpret_cast<uv_stream_t*>(&m_serverPipe), SOMAXCONN, onNewConnection);
+    r = uv_listen(reinterpret_cast<uv_stream_t*>(&serverPipe_), SOMAXCONN, onNewConnection);
     if (r != 0) {
-        uv_close(reinterpret_cast<uv_handle_t*>(&m_serverPipe), nullptr);
+        uv_close(reinterpret_cast<uv_handle_t*>(&serverPipe_), nullptr);
         return false;
     }
-    m_listening = true;
+    listening_ = true;
     return true;
 }
 
 void NamedPipeServer::close() {
-    m_listening = false;
-    auto clients = m_clients;
+    listening_ = false;
+    auto clients = clients_;
     for (auto& pair : clients) removeClient(pair.first);
-    m_clients.clear();
-    if (!uv_is_closing(reinterpret_cast<uv_handle_t*>(&m_serverPipe)))
-        uv_close(reinterpret_cast<uv_handle_t*>(&m_serverPipe), nullptr);
+    clients_.clear();
+    if (!uv_is_closing(reinterpret_cast<uv_handle_t*>(&serverPipe_)))
+        uv_close(reinterpret_cast<uv_handle_t*>(&serverPipe_), nullptr);
 }
 
 int NamedPipeServer::getClientCount() const {
-    return static_cast<int>(m_clients.size());
+    return static_cast<int>(clients_.size());
 }
 
 // Helper: write a pre-encoded frame to a pipe stream
@@ -55,38 +55,38 @@ static void writeFrame(uv_stream_t* stream, std::string frame) {
 }
 
 void NamedPipeServer::sendResponse(int clientId, const json& result, int64_t id) {
-    auto it = m_clients.find(clientId);
-    if (it == m_clients.end()) return;
+    auto it = clients_.find(clientId);
+    if (it == clients_.end()) return;
     writeFrame(reinterpret_cast<uv_stream_t*>(&it->second->pipe),
                JsonRpcProtocol::encodeResponse(result, id));
 }
 
 void NamedPipeServer::sendError(int clientId, int code, const std::string& message, int64_t id) {
-    auto it = m_clients.find(clientId);
-    if (it == m_clients.end()) return;
+    auto it = clients_.find(clientId);
+    if (it == clients_.end()) return;
     writeFrame(reinterpret_cast<uv_stream_t*>(&it->second->pipe),
                JsonRpcProtocol::encodeError(code, message, id));
 }
 
 void NamedPipeServer::sendRequest(int clientId, const std::string& method,
                                    const json& params, int64_t id) {
-    auto it = m_clients.find(clientId);
-    if (it == m_clients.end()) return;
+    auto it = clients_.find(clientId);
+    if (it == clients_.end()) return;
     writeFrame(reinterpret_cast<uv_stream_t*>(&it->second->pipe),
                JsonRpcProtocol::encodeRequest(method, params, id));
 }
 
 void NamedPipeServer::sendNotification(int clientId, const std::string& method,
                                         const json& params) {
-    auto it = m_clients.find(clientId);
-    if (it == m_clients.end()) return;
+    auto it = clients_.find(clientId);
+    if (it == clients_.end()) return;
     writeFrame(reinterpret_cast<uv_stream_t*>(&it->second->pipe),
                JsonRpcProtocol::encodeNotification(method, params));
 }
 
 void NamedPipeServer::broadcastNotification(const std::string& method, const json& params) {
     auto frame = JsonRpcProtocol::encodeNotification(method, params);
-    for (auto& pair : m_clients) {
+    for (auto& pair : clients_) {
         writeFrame(reinterpret_cast<uv_stream_t*>(&pair.second->pipe), frame);
     }
 }
@@ -99,8 +99,8 @@ void NamedPipeServer::onNewConnection(uv_stream_t* server, int status) {
 
     auto* ctx = new ClientContext();
     ctx->server = self;
-    ctx->id = self->m_nextClientId++;
-    uv_pipe_init(self->m_loop, &ctx->pipe, 0);
+    ctx->id = self->nextClientId_++;
+    uv_pipe_init(self->loop_, &ctx->pipe, 0);
     ctx->pipe.data = ctx;
 
     int r = uv_accept(server, reinterpret_cast<uv_stream_t*>(&ctx->pipe));
@@ -110,8 +110,8 @@ void NamedPipeServer::onNewConnection(uv_stream_t* server, int status) {
         return;
     }
 
-    self->m_clients[ctx->id] = ctx;
-    if (self->m_onConnect) self->m_onConnect(ctx->id);
+    self->clients_[ctx->id] = ctx;
+    if (self->onConnect_) self->onConnect_(ctx->id);
     uv_read_start(reinterpret_cast<uv_stream_t*>(&ctx->pipe), allocBuffer, onRead);
 }
 
@@ -132,8 +132,8 @@ void NamedPipeServer::onRead(uv_stream_t* stream, ssize_t nread, const uv_buf_t*
             uv_close(reinterpret_cast<uv_handle_t*>(&ctx->pipe), [](uv_handle_t* h) {
                 auto* c = static_cast<ClientContext*>(h->data);
                 auto* s = c->server;
-                if (s->m_onDisconnect) s->m_onDisconnect(c->id);
-                s->m_clients.erase(c->id);
+                if (s->onDisconnect_) s->onDisconnect_(c->id);
+                s->clients_.erase(c->id);
                 delete c;
             });
         }
@@ -163,8 +163,8 @@ void NamedPipeServer::processClientData(ClientContext* ctx) {
 
             auto decoded = JsonRpcProtocol::decode(jsonStr);
             if (decoded.valid && (decoded.isRequest || decoded.isNotification)) {
-                if (m_onMessage) {
-                    m_onMessage(ctx->id, decoded.method, decoded.params, decoded.id);
+                if (onMessage_) {
+                    onMessage_(ctx->id, decoded.method, decoded.params, decoded.id);
                 }
             }
         } else {
@@ -174,13 +174,13 @@ void NamedPipeServer::processClientData(ClientContext* ctx) {
 }
 
 void NamedPipeServer::removeClient(int clientId) {
-    auto it = m_clients.find(clientId);
-    if (it == m_clients.end()) return;
+    auto it = clients_.find(clientId);
+    if (it == clients_.end()) return;
 
     ClientContext* ctx = it->second;
-    m_clients.erase(it);
+    clients_.erase(it);
 
-    if (m_onDisconnect) m_onDisconnect(clientId);
+    if (onDisconnect_) onDisconnect_(clientId);
 
     if (!uv_is_closing(reinterpret_cast<uv_handle_t*>(&ctx->pipe))) {
         uv_close(reinterpret_cast<uv_handle_t*>(&ctx->pipe),

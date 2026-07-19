@@ -9,7 +9,7 @@ namespace nbase {
 
 static const wchar_t* WINDOW_CLASS = L"nbaseAppWindow";
 
-AppWindow::AppWindow(HINSTANCE hInstance) : m_hInstance(hInstance) {
+AppWindow::AppWindow(HINSTANCE hInstance) : hInstance_(hInstance) {
     // Register window class
     WNDCLASSEXW wc = {};
     wc.cbSize = sizeof(WNDCLASSEXW);
@@ -29,21 +29,21 @@ AppWindow::AppWindow(HINSTANCE hInstance) : m_hInstance(hInstance) {
 }
 
 AppWindow::~AppWindow() {
-    UnregisterClassW(WINDOW_CLASS, m_hInstance);
+    UnregisterClassW(WINDOW_CLASS, hInstance_);
 }
 
 bool AppWindow::create(int nCmdShow) {
-    m_windowTitle = L"nbase-demo - Debug Console";
+    windowTitle_ = L"nbase-demo - Debug Console";
 
-    m_hwnd = CreateWindowExW(0, WINDOW_CLASS, m_windowTitle.c_str(),
+    hwnd_ = CreateWindowExW(0, WINDOW_CLASS, windowTitle_.c_str(),
                               WS_OVERLAPPEDWINDOW,
                               CW_USEDEFAULT, CW_USEDEFAULT,
                               900, 600,
-                              nullptr, nullptr, m_hInstance, this);
-    if (!m_hwnd) return false;
+                              nullptr, nullptr, hInstance_, this);
+    if (!hwnd_) return false;
 
-    ShowWindow(m_hwnd, nCmdShow);
-    UpdateWindow(m_hwnd);
+    ShowWindow(hwnd_, nCmdShow);
+    UpdateWindow(hwnd_);
     return true;
 }
 
@@ -66,13 +66,13 @@ void AppWindow::appendLog(const std::string& text) {
 }
 
 void AppWindow::appendLog(const std::wstring& text) {
-    if (!m_hLogEdit) return;
+    if (!hLogEdit_) return;
 
     // Read current text
-    int len = GetWindowTextLengthW(m_hLogEdit);
+    int len = GetWindowTextLengthW(hLogEdit_);
     std::wstring content(len + 1, L'\0');
     if (len > 0) {
-        GetWindowTextW(m_hLogEdit, &content[0], len + 1);
+        GetWindowTextW(hLogEdit_, &content[0], len + 1);
     }
     content.resize(len);
 
@@ -92,36 +92,36 @@ void AppWindow::appendLog(const std::wstring& text) {
     content += text + L"\r\n";
 
     // Replace entire content
-    SetWindowTextW(m_hLogEdit, content.c_str());
+    SetWindowTextW(hLogEdit_, content.c_str());
 
     // Scroll to the very bottom
     int newLen = static_cast<int>(content.size());
-    SendMessageW(m_hLogEdit, EM_SETSEL, (WPARAM)newLen, (LPARAM)newLen);
-    SendMessageW(m_hLogEdit, EM_SCROLLCARET, 0, 0);
+    SendMessageW(hLogEdit_, EM_SETSEL, (WPARAM)newLen, (LPARAM)newLen);
+    SendMessageW(hLogEdit_, EM_SCROLLCARET, 0, 0);
 }
 
 void AppWindow::addButton(const std::wstring& text, WORD cmdId) {
-    if (!m_hButtonBar) return;
+    if (!hButtonBar_) return;
 
     HWND btn = CreateWindowExW(0, L"BUTTON", text.c_str(),
                                 WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON,
-                                m_nextButtonX, 5, 110, 25,
-                                m_hButtonBar, reinterpret_cast<HMENU>(static_cast<INT_PTR>(cmdId)),
-                                m_hInstance, nullptr);
+                                nextButtonX_, 5, 110, 25,
+                                hButtonBar_, reinterpret_cast<HMENU>(static_cast<INT_PTR>(cmdId)),
+                                hInstance_, nullptr);
     // Set button font same as parent
-    LRESULT parentFont = SendMessageW(m_hButtonBar, WM_GETFONT, 0, 0);
+    LRESULT parentFont = SendMessageW(hButtonBar_, WM_GETFONT, 0, 0);
     SendMessageW(btn, WM_SETFONT, (WPARAM)parentFont, TRUE);
-    m_nextButtonX += 120;
+    nextButtonX_ += 120;
 }
 
 // --- Window procedure and message handlers ---
 
 void AppWindow::onCreate(HWND hwnd) {
     // Create button bar at the bottom
-    m_hButtonBar = CreateWindowExW(0, L"STATIC", L"",
+    hButtonBar_ = CreateWindowExW(0, L"STATIC", L"",
                                     WS_CHILD | WS_VISIBLE,
                                     0, 0, 0, 0,
-                                    hwnd, nullptr, m_hInstance, nullptr);
+                                    hwnd, nullptr, hInstance_, nullptr);
 
     // Add buttons
     addButton(L"HTTP Test", 1001);
@@ -129,49 +129,49 @@ void AppWindow::onCreate(HWND hwnd) {
     addButton(L"Clear Log", 1003);
 
     // Create log edit control (multi-line, read-only, with vertical scroll)
-    m_hLogEdit = CreateWindowExW(0, L"EDIT", L"",
+    hLogEdit_ = CreateWindowExW(0, L"EDIT", L"",
                                   WS_CHILD | WS_VISIBLE | ES_MULTILINE |
                                   ES_AUTOVSCROLL | ES_READONLY | WS_VSCROLL,
                                   0, 0, 0, 0,
-                                  hwnd, nullptr, m_hInstance, nullptr);
+                                  hwnd, nullptr, hInstance_, nullptr);
 
     // Set a monospace font for the log
     HFONT hFont = CreateFontW(16, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
                                ANSI_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
                                DEFAULT_QUALITY, FIXED_PITCH | FF_MODERN,
                                L"Consolas");
-    SendMessageW(m_hLogEdit, WM_SETFONT, reinterpret_cast<WPARAM>(hFont), TRUE);
+    SendMessageW(hLogEdit_, WM_SETFONT, reinterpret_cast<WPARAM>(hFont), TRUE);
 }
 
 void AppWindow::onSize(int width, int height) {
-    if (m_hButtonBar) {
-        SetWindowPos(m_hButtonBar, nullptr, 0, height - 40, width, 40, SWP_NOZORDER);
+    if (hButtonBar_) {
+        SetWindowPos(hButtonBar_, nullptr, 0, height - 40, width, 40, SWP_NOZORDER);
     }
-    if (m_hLogEdit) {
-        SetWindowPos(m_hLogEdit, nullptr, 0, 0, width, height - 45, SWP_NOZORDER);
+    if (hLogEdit_) {
+        SetWindowPos(hLogEdit_, nullptr, 0, 0, width, height - 45, SWP_NOZORDER);
     }
 }
 
 void AppWindow::onDestroy() {
-    if (m_onDestroy) m_onDestroy();
+    if (onDestroy_) onDestroy_();
     PostQuitMessage(0);
 }
 
 void AppWindow::onCommand(WORD cmdId) {
     if (cmdId == 1003) {
         // Clear log
-        if (m_hLogEdit) {
-            SetWindowTextW(m_hLogEdit, L"");
+        if (hLogEdit_) {
+            SetWindowTextW(hLogEdit_, L"");
         }
         return;
     }
-    if (m_onCommand) m_onCommand(cmdId);
+    if (onCommand_) onCommand_(cmdId);
 }
 
 LRESULT AppWindow::handleMessage(UINT msg, WPARAM wParam, LPARAM lParam) {
     switch (msg) {
     case WM_CREATE:
-        onCreate(m_hwnd);
+        onCreate(hwnd_);
         return 0;
     case WM_SIZE:
         onSize(LOWORD(lParam), HIWORD(lParam));
@@ -185,10 +185,10 @@ LRESULT AppWindow::handleMessage(UINT msg, WPARAM wParam, LPARAM lParam) {
         }
         return 0;
     case WM_CLOSE:
-        DestroyWindow(m_hwnd);
+        DestroyWindow(hwnd_);
         return 0;
     }
-    return DefWindowProcW(m_hwnd, msg, wParam, lParam);
+    return DefWindowProcW(hwnd_, msg, wParam, lParam);
 }
 
 LRESULT CALLBACK AppWindow::wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
@@ -197,7 +197,7 @@ LRESULT CALLBACK AppWindow::wndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
     if (msg == WM_NCCREATE) {
         auto* cs = reinterpret_cast<CREATESTRUCTW*>(lParam);
         self = static_cast<AppWindow*>(cs->lpCreateParams);
-        self->m_hwnd = hwnd;
+        self->hwnd_ = hwnd;
         SetWindowLongPtrW(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(self));
     } else {
         self = reinterpret_cast<AppWindow*>(GetWindowLongPtrW(hwnd, GWLP_USERDATA));
