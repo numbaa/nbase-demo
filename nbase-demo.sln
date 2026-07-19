@@ -17,10 +17,10 @@ Global
 		{B1C2D3E4-F5A6-7890-BCDE-F12345678901}.Debug|x64.Build.0 = Debug|x64
 		{B1C2D3E4-F5A6-7890-BCDE-F12345678901}.Release|x64.ActiveCfg = Release|x64
 		{B1C2D3E4-F5A6-7890-BCDE-F12345678901}.Release|x64.Build.0 = Release|x64
-		{C1D2E3F4-A5B6-7890-CDEF-1234567890AB}.Debug|x64.ActiveCfg = Debug|AnyCPU
-		{C1D2E3F4-A5B6-7890-CDEF-1234567890AB}.Debug|x64.Build.0 = Debug|AnyCPU
-		{C1D2E3F4-A5B6-7890-CDEF-1234567890AB}.Release|x64.ActiveCfg = Release|AnyCPU
-		{C1D2E3F4-A5B6-7890-CDEF-1234567890AB}.Release|x64.Build.0 = Release|AnyCPU
+		{C1D2E3F4-A5B6-7890-CDEF-1234567890AB}.Debug|x64.ActiveCfg = Debug|x64
+		{C1D2E3F4-A5B6-7890-CDEF-1234567890AB}.Debug|x64.Build.0 = Debug|x64
+		{C1D2E3F4-A5B6-7890-CDEF-1234567890AB}.Release|x64.ActiveCfg = Release|x64
+		{C1D2E3F4-A5B6-7890-CDEF-1234567890AB}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

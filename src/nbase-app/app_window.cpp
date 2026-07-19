@@ -57,31 +57,46 @@ int AppWindow::run() {
 }
 
 void AppWindow::appendLog(const std::string& text) {
-    int len = MultiByteToWideChar(CP_UTF8, 0, text.c_str(), -1, nullptr, 0);
+    // Use explicit length to avoid including the null terminator in output
+    int len = MultiByteToWideChar(CP_UTF8, 0, text.c_str(), static_cast<int>(text.size()), nullptr, 0);
+    if (len <= 0) return;
     std::wstring wtext(len, L'\0');
-    MultiByteToWideChar(CP_UTF8, 0, text.c_str(), -1, &wtext[0], len);
+    MultiByteToWideChar(CP_UTF8, 0, text.c_str(), static_cast<int>(text.size()), &wtext[0], len);
     appendLog(wtext);
 }
 
 void AppWindow::appendLog(const std::wstring& text) {
     if (!m_hLogEdit) return;
 
-    // Get current text length
-    int currentLen = GetWindowTextLengthW(m_hLogEdit);
+    // Read current text
+    int len = GetWindowTextLengthW(m_hLogEdit);
+    std::wstring content(len + 1, L'\0');
+    if (len > 0) {
+        GetWindowTextW(m_hLogEdit, &content[0], len + 1);
+    }
+    content.resize(len);
 
-    // If we've exceeded max lines, trim from the beginning
-    if (currentLen > 50000) {
-        // Rough trim: delete first ~20% of text
-        SendMessageW(m_hLogEdit, EM_SETSEL, 0, 10000);
-        SendMessageW(m_hLogEdit, EM_REPLACESEL, TRUE, (LPARAM)L"");
+    // Trim from beginning if too large
+    if (content.size() > 50000) {
+        size_t cut = content.size() - 40000;
+        // Cut at next newline to avoid splitting a line
+        size_t nl = content.find(L'\n', cut);
+        if (nl != std::wstring::npos) {
+            content.erase(0, nl + 1);
+        } else {
+            content.erase(0, cut);
+        }
     }
 
-    // Append new text at the end
-    SendMessageW(m_hLogEdit, EM_SETSEL, currentLen, currentLen);
-    std::wstring line = text + L"\r\n";
-    SendMessageW(m_hLogEdit, EM_REPLACESEL, FALSE, (LPARAM)line.c_str());
+    // Append new line
+    content += text + L"\r\n";
 
-    // Scroll to bottom
+    // Replace entire content
+    SetWindowTextW(m_hLogEdit, content.c_str());
+
+    // Scroll to the very bottom
+    int newLen = static_cast<int>(content.size());
+    SendMessageW(m_hLogEdit, EM_SETSEL, (WPARAM)newLen, (LPARAM)newLen);
     SendMessageW(m_hLogEdit, EM_SCROLLCARET, 0, 0);
 }
 
